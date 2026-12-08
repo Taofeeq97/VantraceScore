@@ -1,0 +1,655 @@
+openapi: 3.0.3
+info:
+  title: Vantrace scoring API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: health_retrieve
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: ''
+  /v1/api-keys:
+    post:
+      operationId: v1_api_keys_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKey'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyResponse'
+          description: ''
+  /v1/blocklist:
+    get:
+      operationId: v1_blocklist_retrieve
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlocklistPage'
+          description: ''
+    post:
+      operationId: v1_blocklist_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Blocklist'
+        required: true
+      security:
+      - bearerApiKey: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlocklistResponse'
+          description: ''
+  /v1/blocklist/{account}:
+    delete:
+      operationId: v1_blocklist_destroy
+      parameters:
+      - in: path
+        name: account
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /v1/rules:
+    get:
+      operationId: v1_rules_retrieve
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePage'
+          description: ''
+  /v1/rules/{code}:
+    patch:
+      operationId: v1_rules_partial_update
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRuleUpdate'
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleResponse'
+          description: ''
+  /v1/transactions:
+    get:
+      operationId: list_transactions
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionPage'
+          description: ''
+    post:
+      operationId: score_transaction
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScoreTransaction'
+        required: true
+      security:
+      - bearerApiKey: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+          description: ''
+  /v1/transactions/{transaction_id}:
+    get:
+      operationId: get_transaction
+      parameters:
+      - in: path
+        name: transaction_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionDetail'
+          description: ''
+  /v1/usage:
+    get:
+      operationId: v1_usage_retrieve
+      tags:
+      - v1
+      security:
+      - bearerApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageResponse'
+          description: ''
+components:
+  schemas:
+    ApiKeyData:
+      type: object
+      properties:
+        api_key:
+          type: string
+        plan:
+          type: string
+        rate_limit_per_minute:
+          type: integer
+        webhook_url:
+          type: string
+        webhook_secret:
+          type: string
+      required:
+      - api_key
+      - plan
+      - rate_limit_per_minute
+      - webhook_secret
+      - webhook_url
+    ApiKeyResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/ApiKeyData'
+      required:
+      - data
+      - message
+      - response_code
+    Blocklist:
+      type: object
+      properties:
+        account:
+          type: string
+      required:
+      - account
+    BlocklistData:
+      type: object
+      properties:
+        account:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - account
+      - created_at
+    BlocklistPage:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/BlocklistPageData'
+      required:
+      - data
+      - message
+      - response_code
+    BlocklistPageData:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlocklistData'
+      required:
+      - count
+      - page
+      - pages
+      - results
+    BlocklistResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/BlocklistData'
+      required:
+      - data
+      - message
+      - response_code
+    CreateApiKey:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/PlanEnum'
+        webhook_url:
+          oneOf:
+          - type: string
+            format: uri
+            default: ''
+          - type: string
+            maxLength: 0
+      required:
+      - plan
+    DecisionEvent:
+      type: object
+      properties:
+        decision:
+          type: string
+        model_status:
+          type: string
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - decision
+      - model_status
+      - reason
+    HealthData:
+      type: object
+      properties:
+        status:
+          type: string
+        model:
+          type: string
+      required:
+      - model
+      - status
+    HealthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/HealthData'
+      required:
+      - data
+      - message
+      - response_code
+    OutcomeEnum:
+      enum:
+      - approve
+      - review
+      - decline
+      type: string
+      description: |-
+        * `approve` - approve
+        * `review` - review
+        * `decline` - decline
+    PatchedRuleUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        parameters:
+          type: object
+          additionalProperties: {}
+    PlanEnum:
+      enum:
+      - starter
+      - growth
+      type: string
+      description: |-
+        * `starter` - starter
+        * `growth` - growth
+    RuleData:
+      type: object
+      properties:
+        code:
+          type: string
+        enabled:
+          type: boolean
+        outcome:
+          type: string
+        parameters:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - enabled
+      - outcome
+      - parameters
+    RuleHit:
+      type: object
+      properties:
+        code:
+          type: string
+        outcome:
+          type: string
+        snapshot:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - outcome
+      - snapshot
+    RulePage:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/RulePageData'
+      required:
+      - data
+      - message
+      - response_code
+    RulePageData:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleData'
+      required:
+      - count
+      - page
+      - pages
+      - results
+    RuleResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/RuleData'
+      required:
+      - data
+      - message
+      - response_code
+    ScoreTransaction:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+        sender_account:
+          type: string
+        receiver_account:
+          type: string
+      required:
+      - amount
+      - currency
+      - receiver_account
+      - sender_account
+    TransactionData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        amount:
+          type: string
+        currency:
+          type: string
+        sender_account:
+          type: string
+        receiver_account:
+          type: string
+        risk_score:
+          type: string
+          nullable: true
+        model_decision:
+          type: string
+          nullable: true
+        model_version:
+          type: string
+          nullable: true
+        model_status:
+          type: string
+        rules_fired:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleHit'
+        decision:
+          type: string
+      required:
+      - amount
+      - currency
+      - decision
+      - id
+      - model_decision
+      - model_status
+      - model_version
+      - receiver_account
+      - risk_score
+      - rules_fired
+      - sender_account
+    TransactionDetail:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/TransactionDetailData'
+      required:
+      - data
+      - message
+      - response_code
+    TransactionDetailData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        amount:
+          type: string
+        currency:
+          type: string
+        sender_account:
+          type: string
+        receiver_account:
+          type: string
+        risk_score:
+          type: string
+          nullable: true
+        model_decision:
+          type: string
+          nullable: true
+        model_version:
+          type: string
+          nullable: true
+        model_status:
+          type: string
+        rules_fired:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleHit'
+        decision:
+          type: string
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionEvent'
+      required:
+      - amount
+      - currency
+      - decision
+      - events
+      - id
+      - model_decision
+      - model_status
+      - model_version
+      - receiver_account
+      - risk_score
+      - rules_fired
+      - sender_account
+    TransactionPage:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/TransactionPageData'
+      required:
+      - data
+      - message
+      - response_code
+    TransactionPageData:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionData'
+      required:
+      - count
+      - page
+      - pages
+      - results
+    TransactionResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/TransactionData'
+      required:
+      - data
+      - message
+      - response_code
+    UsageData:
+      type: object
+      properties:
+        month:
+          type: string
+        transaction_count:
+          type: integer
+        plan:
+          type: string
+      required:
+      - month
+      - plan
+      - transaction_count
+    UsageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        response_code:
+          type: integer
+        data:
+          $ref: '#/components/schemas/UsageData'
+      required:
+      - data
+      - message
+      - response_code
+  securitySchemes:
+    bearerApiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: API key
