@@ -46,6 +46,3 @@ Assumptions: one API key is one partner; sandbox key creation is unauthenticated
 
 Authenticated key issuance, more than one key per partner, a sliding-window rate limit, webhook secrets encrypted at rest, and a load test of the 150 ms path.
 
-## Design Idea
-
-Cursor was used to draft this service from a written design. Rejected suggestions: waiting for the model, approving when the model is down, storing money as float, a Redis lock beside the idempotency row, and a general rules language. Rule changes are data. A new kind of rule is a function in `scoring/rules.py`.
